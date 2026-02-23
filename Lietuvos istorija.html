@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lietuvos istorijos kvizas</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
+}
+.container {
+    max-width: 700px;
+    margin: auto;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+button {
+    display: block;
+    width: 100%;
+    margin: 10px 0;
+    padding: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    border-radius: 6px;
+    border: none;
+    background: #e3e7ed;
+}
+button:hover {
+    background: #d0d7e2;
+}
+#result {
+    font-weight: bold;
+    margin-top: 15px;
+}
+#timer {
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+.hidden {
+    display: none;
+}
+table {
+    width: 100%;
+    margin-top: 15px;
+    border-collapse: collapse;
+}
+th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+}
+th {
+    background: #eee;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Lietuvos istorijos kvizas</h2>
+    <div id="timer">Laikas: 0 s</div>
+    <div id="quiz"></div>
+    <div id="result"></div>
+    <button id="nextBtn" class="hidden" onclick="nextQuestion()">Kitas klausimas</button>
+
+    <div id="summary" class="hidden">
+        <h3>Rezultatai</h3>
+        <p id="finalScore"></p>
+        <input type="text" id="playerName" placeholder="Įveskite savo vardą">
+        <button onclick="saveScore()">Išsaugoti rezultatą</button>
+        <h3>Turnyrinė lentelė</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Vieta</th>
+                    <th>Vardas</th>
+                    <th>Taškai</th>
+                    <th>Laikas (s)</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard"></tbody>
+        </table>
+        <button onclick="restartQuiz()">Pradėti iš naujo</button>
+    </div>
+</div>
+
+<script>
+const questions = [
+{
+    question: "1. Kuriais metais buvo paskelbtas Lietuvos Nepriklausomybės Aktas?",
+    answers: ["1918 m.", "1920 m.", "1905 m."],
+    correct: 0,
+    explanation: "Nepriklausomybės Aktas buvo paskelbtas 1918 m. vasario 16 d."
+},
+{
+    question: "2. Kuris valdovas laikomas pirmuoju Lietuvos karaliumi?",
+    answers: ["Gediminas", "Mindaugas", "Vytautas Didysis"],
+    correct: 1,
+    explanation: "Mindaugas buvo karūnuotas 1253 m."
+},
+{
+    question: "3. Kuri unija sujungė Lenkiją ir Lietuvą į Abiejų Tautų Respubliką?",
+    answers: ["Krėvos unija", "Liublino unija", "Horodlės unija"],
+    correct: 1,
+    explanation: "1569 m. Liublino unija sukūrė Abiejų Tautų Respubliką."
+},
+{
+    question: "4. Kuriais metais įvyko Žalgirio mūšis?",
+    answers: ["1410 m.", "1392 m.", "1422 m."],
+    correct: 0,
+    explanation: "Žalgirio mūšis vyko 1410 m. liepos 15 d."
+},
+{
+    question: "5. Kuri valstybė okupavo Lietuvą 1940 m.?",
+    answers: ["Vokietija", "Sovietų Sąjunga", "Lenkija"],
+    correct: 1,
+    explanation: "1940 m. Lietuvą okupavo Sovietų Sąjunga."
+},
+{
+    question: "6. Kuris kunigaikštis perkėlė sostinę į Vilnių?",
+    answers: ["Gediminas", "Algirdas", "Kęstutis"],
+    correct: 0,
+    explanation: "Gediminas laikomas Vilniaus įkūrėju ir sostinės perkėlėju."
+},
+{
+    question: "7. Kada Lietuva įstojo į Europos Sąjungą?",
+    answers: ["2004 m.", "2000 m.", "2007 m."],
+    correct: 0,
+    explanation: "Lietuva įstojo į ES 2004 m. gegužės 1 d."
+},
+{
+    question: "8. Koks buvo Lietuvos Didžiosios Kunigaikštystės oficialus dokumentų kalbos pagrindas XVI a.?",
+    answers: ["Lotynų kalba", "Senoji slavų kalba", "Vokiečių kalba"],
+    correct: 1,
+    explanation: "LDK kanceliarinė kalba buvo senoji slavų (rusėnų) kalba."
+},
+{
+    question: "9. Kuriais metais Lietuva atgavo nepriklausomybę nuo SSRS?",
+    answers: ["1991 m.", "1990 m.", "1989 m."],
+    correct: 1,
+    explanation: "Nepriklausomybė paskelbta 1990 m. kovo 11 d."
+},
+{
+    question: "10. Kuri pilis yra Trakuose ežero saloje?",
+    answers: ["Medininkų pilis", "Trakų salos pilis", "Kauno pilis"],
+    correct: 1,
+    explanation: "Trakų salos pilis yra Galvės ežere."
+},
+{
+    question: "11. Kuri data minima kaip Lietuvos valstybės diena?",
+    answers: ["Liepos 6 d.", "Vasario 16 d.", "Kovo 11 d."],
+    correct: 0,
+    explanation: "Liepos 6 d. – Mindaugo karūnavimo diena."
+},
+{
+    question: "12. Kuriame mieste 1905 m. įvyko Didysis Vilniaus Seimas?",
+    answers: ["Kaune", "Vilniuje", "Šiauliuose"],
+    correct: 1,
+    explanation: "Didysis Vilniaus Seimas vyko Vilniuje 1905 m."
+}
+];
+
+let currentQuestion = 0;
+let score = 0;
+let startTime;
+let timerInterval;
+
+function startTimer() {
+    startTime = Date.now();
+    timerInterval = setInterval(() => {
+        const seconds = Math.floor((Date.now() - startTime) / 1000);
+        document.getElementById("timer").innerText = "Laikas: " + seconds + " s";
+    }, 1000);
+}
+
+function showQuestion() {
+    const quizDiv = document.getElementById("quiz");
+    const q = questions[currentQuestion];
+    quizDiv.innerHTML = "<h3>" + q.question + "</h3>";
+    q.answers.forEach((answer, index) => {
+        const btn = document.createElement("button");
+        btn.innerText = answer;
+        btn.onclick = () => checkAnswer(index);
+        quizDiv.appendChild(btn);
+    });
+}
+
+function checkAnswer(index) {
+    const resultDiv = document.getElementById("result");
+    const correct = questions[currentQuestion].correct;
+    if (index === correct) {
+        score++;
+        resultDiv.innerText = "Teisingai!";
+    } else {
+        resultDiv.innerText = "Neteisingai. " + questions[currentQuestion].explanation;
+    }
+    document.getElementById("nextBtn").classList.remove("hidden");
+    Array.from(document.querySelectorAll("#quiz button")).forEach(btn => btn.disabled = true);
+}
+
+function nextQuestion() {
+    currentQuestion++;
+    document.getElementById("result").innerText = "";
+    document.getElementById("nextBtn").classList.add("hidden");
+    if (currentQuestion < questions.length) {
+        showQuestion();
+    } else {
+        endQuiz();
+    }
+}
+
+function endQuiz() {
+    clearInterval(timerInterval);
+    const totalTime = Math.floor((Date.now() - startTime) / 1000);
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("summary").classList.remove("hidden");
+    document.getElementById("finalScore").innerText =
+        "Surinkote " + score + " iš 12 taškų per " + totalTime + " sekundžių.";
+}
+
+function saveScore() {
+    const name = document.getElementById("playerName").value || "Nežinomas";
+    const time = Math.floor((Date.now() - startTime) / 1000);
+    let leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+    leaderboard.push({ name, score, time });
+    leaderboard.sort((a, b) => b.score - a.score || a.time - b.time);
+    leaderboard = leaderboard.slice(0, 10);
+    localStorage.setItem("leaderboard", JSON.stringify(leaderboard));
+    displayLeaderboard();
+}
+
+function displayLeaderboard() {
+    const leaderboard = JSON.parse(localStorage.getItem("leaderboard")) || [];
+    const tbody = document.getElementById("leaderboard");
+    tbody.innerHTML = "";
+    leaderboard.forEach((entry, index) => {
+        const row = "<tr><td>" + (index + 1) + "</td><td>" +
+            entry.name + "</td><td>" + entry.score +
+            "</td><td>" + entry.time + "</td></tr>";
+        tbody.innerHTML += row;
+    });
+}
+
+function restartQuiz() {
+    location.reload();
+}
+
+startTimer();
+showQuestion();
+displayLeaderboard();
+</script>
+
+</body>
+</html>
